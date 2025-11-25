@@ -1,0 +1,45 @@
+.app-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+.form-group {
+  margin-bottom: 2rem;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 500;
+}
+
+.position-input {
+  width: 100%;
+  padding: 0.75rem;
+  font-size: 1rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-family: inherit;
+}
+
+.position-input:focus {
+  outline: none;
+  border-color: #646cff;
+}
+
+.editor-container {
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  padding: 1rem;
+  min-height: 200px;
+}
+
+.editor-container .ProseMirror {
+  outline: none;
+  min-height: 200px;
+}
+
+.editor-container .ProseMirror p {
+  margin: 0.5rem 0;
+}
