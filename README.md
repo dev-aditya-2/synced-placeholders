@@ -1,14 +1,16 @@
 # Synced Placeholders
 
-A React + TypeScript application that demonstrates synchronized placeholder replacement in a TipTap rich text editor. When you type a position value in the input field, all matching placeholder positions in the editor are automatically updated while preserving manually edited content.
+A React + TypeScript application that demonstrates synchronized placeholder replacement in a react-pell rich text editor. When you type values in the input fields (Position, Salary, Bonus), all matching placeholders in the editor are automatically updated while preserving manually edited content.
 
 ## Features
 
-- **Synchronized Placeholders**: Position input automatically updates all matching placeholders in the editor
-- **Rich Text Editor**: Powered by TipTap with color styling support
-- **Smart Replacement**: Preserves manually edited content while syncing position values
-- **Partial Updates**: Handles cases like "test 123" → "manager 123" (only replaces the position part)
-- **Multiple Placeholders**: Supports multiple placeholder instances that sync together
+- **Synchronized Placeholders**: Input fields (Position, Salary, Bonus) automatically update all matching placeholders in the editor
+- **Rich Text Editor**: Powered by react-pell (lightweight WYSIWYG editor) with full formatting support
+- **Custom Toolbar**: Dropdown menu to insert placeholders ([Position], [Salary], [Bonus])
+- **Smart Replacement**: Preserves manually edited content while syncing placeholder values
+- **Partial Updates**: Handles cases like "test 123" → "manager 123" (only replaces the placeholder part)
+- **Multiple Placeholders**: Supports multiple placeholder types that sync independently
+- **Nested Lists**: Supports bullet and numbered lists with indentation
 
 ## Prerequisites
 
@@ -60,10 +62,11 @@ pnpm preview
 ```
 synced-placeholders/
 ├── src/
-│   ├── App.tsx                 # Main component with TipTap editor
+│   ├── App.tsx                 # Main component with react-pell editor
 │   ├── helpers/
-│   │   └── positionSync.ts     # Position synchronization logic
+│   │   └── positionSync.ts     # Placeholder synchronization logic
 │   ├── App.css                 # Component styles
+│   ├── react-pell.d.ts         # TypeScript declarations for react-pell
 │   └── index.css               # Global styles
 ├── public/                     # Static assets
 └── package.json
@@ -71,31 +74,32 @@ synced-placeholders/
 
 ## How It Works
 
-### Position Synchronization Logic
+### Placeholder Synchronization Logic
 
-The application uses a sophisticated replacement strategy to sync position values:
+The application uses a sophisticated replacement strategy to sync placeholder values:
 
-1. **Exact Match**: Content that exactly matches the position value is replaced entirely
-2. **Placeholder Replacement**: Content starting with `[Position]` has only the placeholder part replaced
-3. **Partial Replacement**: Content like "test 123" where "test" is the position value gets only "test" replaced, preserving "123"
+1. **Exact Match**: Content that exactly matches the placeholder value is replaced entirely
+2. **Placeholder Replacement**: Content starting with `[Position]`, `[Salary]`, or `[Bonus]` has only the placeholder part replaced
+3. **Partial Replacement**: Content like "test 123" where "test" is the placeholder value gets only "test" replaced, preserving "123"
 4. **Manual Edits**: Content that doesn't match any pattern is preserved completely
 
 ### Key Components
 
-- **TipTap Editor**: Rich text editor with StarterKit, Color, and TextStyle extensions
-- **Position Input**: Text input that triggers synchronization
-- **Helper Functions**: Modular functions in `helpers/positionSync.ts` handle all replacement logic
+- **Lexical Editor**: Rich text editor with custom toolbar, formatting, and nested list support
+- **Input Fields**: Position, Salary, and Bonus inputs that trigger synchronization
+- **Helper Functions**: Modular functions handle placeholder replacement logic in Lexical's node structure
 
 ## Technologies Used
 
 - **React 19** - UI framework
 - **TypeScript** - Type safety
 - **Vite** - Build tool and dev server
-- **TipTap** - Rich text editor
-  - `@tiptap/react` - React integration
-  - `@tiptap/starter-kit` - Basic editing features
-  - `@tiptap/extension-color` - Color support
-  - `@tiptap/extension-text-style` - Text styling support
+- **Lexical** - Rich text editor framework (Facebook's replacement for Draft.js)
+  - `lexical` - Core Lexical editor framework
+  - `@lexical/react` - React bindings for Lexical
+  - `@lexical/rich-text` - Rich text formatting support
+  - `@lexical/list` - List support (bullet and numbered)
+  - `@lexical/html` - HTML import/export utilities
 
 ## Available Scripts
 
@@ -106,11 +110,12 @@ The application uses a sophisticated replacement strategy to sync position value
 
 ## Example Usage
 
-1. Type a position value (e.g., "Software Engineer") in the input field
-2. All `[Position]` placeholders in the editor update automatically
-3. Manually edit one placeholder to add text (e.g., "Software Engineer - Senior")
-4. Change the position input to a new value (e.g., "Manager")
-5. The exact matches update to "Manager", while "Software Engineer - Senior" becomes "Manager - Senior"
+1. Type values in the input fields (e.g., Position: "Software Engineer", Salary: "$100k", Bonus: "$10k")
+2. All matching placeholders in the editor update automatically
+3. Use the "Insert Placeholder" dropdown in the toolbar to add new placeholders
+4. Manually edit a placeholder to add text (e.g., "Software Engineer - Senior")
+5. Change the input values - exact matches update completely, while partial matches preserve manual edits
+6. Use toolbar buttons for formatting (bold, italic, underline) and lists (bullet, numbered)
 
 ## License
 

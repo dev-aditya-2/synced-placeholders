@@ -1,75 +1,148 @@
-import { useEditor, EditorContent } from '@tiptap/react'
-import StarterKit from '@tiptap/starter-kit'
-import { Color } from '@tiptap/extension-color'
-import { TextStyle } from '@tiptap/extension-text-style'
 import { useState, useEffect, useRef } from 'react'
-import { updateEditorContent } from './helpers/positionSync'
+import Pell from 'react-pell'
+import type { PlaceholderType } from './helpers/positionSync'
+import { usePlaceholderSync } from './hooks/usePlaceholderSync'
+import { insertPlaceholderAtCursor } from './utils/placeholderInsertion'
+import { getEditorElement } from './utils/editor'
+import Toolbar from './components/Toolbar'
+import PlaceholderInput from './components/PlaceholderInput'
+import { PLACEHOLDER_CONFIG } from './constants/placeholders'
 import './App.css'
-
-const INITIAL_TEMPLATE = '<p>You will be employed in the position of <span style="color: #587E85"><strong>[Position]</strong></span><br><br>From time to time during your employment as a <span style="color: #587E85"><strong>[Position]</strong></span> you may be assigned other duties and responsibilities and your duties and responsibilities may be amended or changed consistent with your qualifications, skills and experience.</p>'
 
 function App() {
   const [position, setPosition] = useState('')
-  const isUpdatingFromPosition = useRef(false)
-  const lastSetPosition = useRef('')
+  const [salary, setSalary] = useState('')
+  const [bonus, setBonus] = useState('')
+  const [editorContent, setEditorContent] = useState('')
+  const isUpdatingFromPlaceholder = useRef(false)
+  const isUpdatingDOM = useRef(false)
+  const lastSetValues = useRef<Record<PlaceholderType, string>>({
+    Position: '',
+    Salary: '',
+    Bonus: '',
+  })
+  const editorRef = useRef<HTMLDivElement>(null)
 
-  const editor = useEditor({
-    extensions: [
-      StarterKit,
-      TextStyle,
-      Color.configure({
-        types: ['textStyle'],
-      }),
-    ],
-    content: INITIAL_TEMPLATE,
+  // Use custom hook for placeholder syncing
+  usePlaceholderSync({
+    value: position,
+    placeholderType: 'Position',
+    editorRef,
+    isUpdatingFromPlaceholder,
+    isUpdatingDOM,
+    lastSetValues,
+    setEditorContent,
   })
 
-  useEffect(() => {
-    if (!editor || isUpdatingFromPosition.current) return
+  usePlaceholderSync({
+    value: salary,
+    placeholderType: 'Salary',
+    editorRef,
+    isUpdatingFromPlaceholder,
+    isUpdatingDOM,
+    lastSetValues,
+    setEditorContent,
+  })
 
-    isUpdatingFromPosition.current = true
-    const positionValue = position || '[Position]'
-    const currentContent = editor.getHTML()
-    
-    const updatedContent = updateEditorContent(
-      currentContent,
-      positionValue,
-      lastSetPosition.current
-    )
-    
-    // Update last set position after replacement
-    // Keep lastSetPosition even when cleared, so we can replace "ABC 123" → "[Position] 123"
-    // Only update when a new non-empty position is set
-    if (position && position !== '[Position]') {
-      lastSetPosition.current = position
+  usePlaceholderSync({
+    value: bonus,
+    placeholderType: 'Bonus',
+    editorRef,
+    isUpdatingFromPlaceholder,
+    isUpdatingDOM,
+    lastSetValues,
+    setEditorContent,
+  })
+
+  const handleEditorChange = (html: string) => {
+    if (!isUpdatingFromPlaceholder.current && !isUpdatingDOM.current) {
+      setEditorContent(html)
     }
+  }
+
+  // Update editor content when syncing (only if DOM wasn't already updated directly)
+  useEffect(() => {
+    // Skip if we're already updating DOM directly (from sync effects)
+    if (isUpdatingDOM.current) return
     
-    // Only update if content changed
-    if (currentContent !== updatedContent) {
-      editor.commands.setContent(updatedContent)
+    if (editorRef.current) {
+      const editor = editorRef.current.querySelector('.pell-content') as HTMLElement
+      
+      if (editor && editorContent && editorContent !== editor.innerHTML) {
+        const selection = window.getSelection()
+        const range = selection?.rangeCount ? selection.getRangeAt(0) : null
+        
+        // Set flags to prevent onChange from firing during DOM update
+        isUpdatingDOM.current = true
+        isUpdatingFromPlaceholder.current = true
+        
+        // Use requestAnimationFrame to ensure DOM update happens in next frame
+        requestAnimationFrame(() => {
+          editor.innerHTML = editorContent
+          isUpdatingDOM.current = false
+          
+          // Reset flag after a short delay to ensure any async onChange events are ignored
+          setTimeout(() => {
+            isUpdatingFromPlaceholder.current = false
+          }, 10)
+          
+          // Restore cursor position if possible
+          if (range && selection) {
+            try {
+              selection.removeAllRanges()
+              const newRange = document.createRange()
+              const textNode = editor.firstChild
+              if (textNode) {
+                newRange.setStart(textNode, Math.min(range.startOffset, textNode.textContent?.length || 0))
+                newRange.collapse(true)
+                selection.addRange(newRange)
+              }
+            } catch {
+              // Ignore cursor restoration errors
+            }
+          }
+        })
+      }
     }
-    
-    isUpdatingFromPosition.current = false
-  }, [position, editor])
+  }, [editorContent])
+
+  const insertPlaceholder = (placeholder: string) => {
+    const editor = getEditorElement(editorRef)
+    if (editor) {
+      insertPlaceholderAtCursor(editor, placeholder, handleEditorChange)
+    }
+  }
 
   return (
     <div className="app-container">
-      <h1>Position</h1>
-      <div className="form-group">
-        <label htmlFor="position-input">position</label>
-        <input
-          id="position-input"
-          type="text"
-          value={position}
-          onChange={(e) => setPosition(e.target.value)}
-          className="position-input"
+      <h1>Placeholders</h1>
+      {Object.entries(PLACEHOLDER_CONFIG).map(([type]) => {
+        const value = type === 'Position' ? position : type === 'Salary' ? salary : bonus
+        const setValue = type === 'Position' ? setPosition : type === 'Salary' ? setSalary : setBonus
+        
+        return (
+          <PlaceholderInput
+            key={type}
+            type={type as PlaceholderType}
+            value={value}
+            onChange={setValue}
+          />
+        )
+      })}
+      <div className="editor-container" ref={editorRef}>
+        <Toolbar 
+          onInsertPlaceholder={insertPlaceholder} 
+          editorRef={editorRef}
+          onEditorChange={handleEditorChange}
         />
-      </div>
-      <div className="editor-container">
-        <EditorContent editor={editor} />
+        <Pell
+          onChange={handleEditorChange}
+          actions={[]}
+        />
       </div>
     </div>
   )
 }
+
 
 export default App
